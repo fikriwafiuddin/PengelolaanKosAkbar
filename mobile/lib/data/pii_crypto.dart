@@ -1,96 +1,104 @@
-/// Kriptografi murni untuk enkripsi data pribadi (PII) — tanpa
-/// dependensi Flutter sehingga bisa dipakai aplikasi maupun skrip
-/// uji (tool/encrypt_cli.dart).
-///
-/// Format nilai tersegel (spesifikasi bersama backend):
-///
-///     PII1:<base64(RSA-OAEP-SHA1(kunciAES32+nonce12))>.<base64(ct||tag)>
-///
-/// RSA-OAEP memakai SHA-1 (default PHP openssl) agar kompatibel
-/// dengan dekripsi backend memakai kunci privat di .env.
+/// Kriptografi AES/CBC/PKCS5Padding (PKCS7) untuk enkripsi & dekripsi
+/// data pribadi (PII) pada aplikasi mobile Flutter, mengacu pada Modul 14
+/// Kriptografi AES (AES-128/192/256 CBC dengan IV 16 byte & dummy prefix).
 library;
 
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:pointycastle/asn1.dart';
 import 'package:pointycastle/export.dart';
 
-/// Prefix penanda nilai terenkripsi (sama dengan backend).
-const String kPiiMarker = 'PII1:';
+/// Prefix dummy sesuai modul dosen: 16 karakter nol + pemisah ":;".
+const String kAesDummyPrefix = '0000000000000000:;';
 
-/// Segel satu nilai dengan kunci publik RSA (DER SPKI).
-String sealPii(String plainText, Uint8List publicKeyDer) {
+/// Panjang kunci AES yang valid (16 = AES-128, 24 = AES-192, 32 = AES-256).
+const List<int> kValidAesKeyLengths = [16, 24, 32];
+
+/// Kunci & IV default untuk komunikasi dengan backend Kost Akbar.
+const String kDefaultAesKey = 'Qwertyui87651234';
+const String kDefaultAesIv = '1234567890123456';
+
+/// Validasi & konversi secret key string ke bytes.
+/// Melempar [ArgumentError] bila panjang key bukan 16, 24, atau 32 karakter.
+Uint8List generateAesSecretKey(String secret) {
+  if (!kValidAesKeyLengths.contains(secret.length)) {
+    throw ArgumentError('Panjang key harus 16/24/32 karakter');
+  }
+  return Uint8List.fromList(utf8.encode(secret));
+}
+
+/// Membuat Initialization Vector (IV) 16 byte acak (atau dari string 16 byte).
+Uint8List generateAesInitVector([String? fixedIv]) {
+  if (fixedIv != null) {
+    final bytes = utf8.encode(fixedIv);
+    if (bytes.length != 16) {
+      throw ArgumentError('Panjang IV harus 16 byte');
+    }
+    return Uint8List.fromList(bytes);
+  }
   final random = math.Random.secure();
-
-  // Kunci sesi AES-256 (32 byte) + nonce GCM (12 byte).
-  final keyBytes = _randomBytes(32, random);
-  final nonce = _randomBytes(12, random);
-
-  // 1. Enkripsi nilai dengan AES-256-GCM: ciphertext diikuti tag
-  //    128-bit (doFinal-lah yang menulis tag & blok terakhir).
-  final plainBytes = Uint8List.fromList(utf8.encode(plainText));
-  final gcm = GCMBlockCipher(AESEngine())
-    ..init(true, AEADParameters(KeyParameter(keyBytes), 128, nonce, Uint8List(0)));
-  final out = Uint8List(plainBytes.length + 16);
-  final processed = gcm.processBytes(plainBytes, 0, plainBytes.length, out, 0);
-  final flushed = gcm.doFinal(out, processed);
-  final payload = out.sublist(0, processed + flushed);
-
-  // 2. Bungkus kunci sesi dengan RSA-OAEP.
-  final oaep = OAEPEncoding(RSAEngine())
-    ..init(true, PublicKeyParameter<RSAPublicKey>(parseRsaPublicKey(publicKeyDer)));
-  final keymat = oaep.process(Uint8List.fromList([...keyBytes, ...nonce]));
-
-  return '$kPiiMarker${base64.encode(keymat)}.${base64.encode(payload)}';
+  return Uint8List.fromList(
+    List<int>.generate(16, (_) => random.nextInt(256)),
+  );
 }
 
-/// Parse kunci publik RSA dari DER SPKI:
-/// SEQUENCE { AlgorithmIdentifier, BIT STRING { SEQUENCE { n, e } } }
-RSAPublicKey parseRsaPublicKey(Uint8List der) {
-  final outer = ASN1Parser(der).nextObject() as ASN1Sequence;
-  final bitString = outer.elements![1] as ASN1BitString;
+/// Enkripsi [plainText] menggunakan AES/CBC/PKCS5Padding (PKCS7)
+/// dengan [kAesDummyPrefix] di awal, lalu mengembalikan hasil Base64.
+String encryptAes(
+  String plainText, {
+  String secretKey = kDefaultAesKey,
+  String iv = kDefaultAesIv,
+}) {
+  final keyBytes = generateAesSecretKey(secretKey);
+  final ivBytes = generateAesInitVector(iv);
 
-  // stringValues = isi BIT STRING tanpa byte unused-bits.
-  final inner =
-      ASN1Parser(Uint8List.fromList(bitString.stringValues!)).nextObject()
-          as ASN1Sequence;
-  final modulus = (inner.elements![0] as ASN1Integer).integer!;
-  final exponent = (inner.elements![1] as ASN1Integer).integer!;
+  final cipher = PaddedBlockCipherImpl(
+    PKCS7Padding(),
+    CBCBlockCipher(AESEngine()),
+  )..init(
+      true,
+      PaddedBlockCipherParameters<ParametersWithIV<KeyParameter>, Null>(
+        ParametersWithIV<KeyParameter>(KeyParameter(keyBytes), ivBytes),
+        null,
+      ),
+    );
 
-  return RSAPublicKey(modulus, exponent);
+  final inputBytes = Uint8List.fromList(utf8.encode('$kAesDummyPrefix$plainText'));
+  final encryptedBytes = cipher.process(inputBytes);
+  return base64.encode(encryptedBytes);
 }
 
-/// Buka segel memakai kunci privat RSA — dipakai pengujian Dart
-/// untuk memastikan putaran kembali lengkap (produksi men-dekripsi
-/// di backend memakai kunci privat di .env).
-String openPii(String sealed, RSAPrivateKey privateKey) {
-  final parts = sealed.substring(kPiiMarker.length).split('.');
-  final keymat = _rsaUnwrap(base64Decode(parts[0]), privateKey);
-  final payload = base64Decode(parts[1]);
+/// Dekripsi [encryptedText] (Base64) menggunakan AES/CBC/PKCS5Padding (PKCS7)
+/// dan membuang [kAesDummyPrefix] (pemisah ":;") sesuai modul dosen.
+String decryptAes(
+  String encryptedText, {
+  String secretKey = kDefaultAesKey,
+  String iv = kDefaultAesIv,
+}) {
+  final keyBytes = generateAesSecretKey(secretKey);
+  final ivBytes = generateAesInitVector(iv);
 
-  final keyBytes = keymat.sublist(0, 32);
-  final nonce = keymat.sublist(32, 44);
+  final cipher = PaddedBlockCipherImpl(
+    PKCS7Padding(),
+    CBCBlockCipher(AESEngine()),
+  )..init(
+      false,
+      PaddedBlockCipherParameters<ParametersWithIV<KeyParameter>, Null>(
+        ParametersWithIV<KeyParameter>(KeyParameter(keyBytes), ivBytes),
+        null,
+      ),
+    );
 
-  final gcm = GCMBlockCipher(AESEngine())
-    ..init(false, AEADParameters(KeyParameter(keyBytes), 128, nonce, Uint8List(0)));
+  final encryptedBytes = base64.decode(encryptedText);
+  final decryptedBytes = cipher.process(encryptedBytes);
+  final decrypted = utf8.decode(decryptedBytes);
 
-  final out = Uint8List(payload.length);
-  final processed = gcm.processBytes(payload, 0, payload.length, out, 0);
-  // doFinal menulis blok terakhir DAN memverifikasi tag GCM (16
-  // byte terakhir payload) — melempar bila tidak cocok.
-  final flushed = gcm.doFinal(out, processed);
-
-  return utf8.decode(out.sublist(0, processed + flushed));
+  if (decrypted.contains(':;')) {
+    final parts = decrypted.split(':;');
+    if (parts.length > 1) {
+      return parts.sublist(1).join(':;');
+    }
+  }
+  return decrypted;
 }
-
-Uint8List _rsaUnwrap(Uint8List envelope, RSAPrivateKey privateKey) {
-  final oaep = OAEPEncoding(RSAEngine())
-    ..init(false, PrivateKeyParameter<RSAPrivateKey>(privateKey));
-
-  return oaep.process(envelope);
-}
-
-Uint8List _randomBytes(int length, math.Random random) =>
-    Uint8List.fromList(List<int>.generate(length, (_) => random.nextInt(256)));

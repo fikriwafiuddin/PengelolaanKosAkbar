@@ -130,6 +130,10 @@ class PiiEncryptionService
                         self::LEGACY_AES_IV
                     );
                     if ($plain !== false && preg_match('/^[\x20-\x7E]+$/', $plain)) {
+                        if (str_contains($plain, ':;')) {
+                            $parts = explode(':;', $plain, 2);
+                            return $parts[1] ?? $plain;
+                        }
                         return $plain;
                     }
                 }
