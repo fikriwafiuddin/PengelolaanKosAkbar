@@ -141,6 +141,8 @@ export type Payment = {
     method_label: string;
     proof_url: string | null;
     receipt_no: string | null;
+    encrypted_data?: string | null;
+    decrypted_data?: Record<string, unknown> | null;
     status: PaymentStatus;
     status_label: string;
     paid_at: string | null;

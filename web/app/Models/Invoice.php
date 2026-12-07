@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Services\PiiEncryptionService;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,10 +31,41 @@ class Invoice extends Model
 
     protected function casts(): array
     {
-        return [
-            'due_date' => 'date',
-            'amount' => 'decimal:2',
-        ];
+        return [];
+    }
+
+    protected function period(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => PiiEncryptionService::decryptAes($value) ?? $value,
+            set: fn ($value) => PiiEncryptionService::encryptAes((string) $value),
+        );
+    }
+
+    protected function amount(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => (float) (PiiEncryptionService::decryptAes($value) ?? $value),
+            set: fn ($value) => PiiEncryptionService::encryptAes((string) $value),
+        );
+    }
+
+    protected function dueDate(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => Carbon::parse(PiiEncryptionService::decryptAes($value) ?? $value),
+            set: fn ($value) => PiiEncryptionService::encryptAes(
+                $value instanceof Carbon ? $value->toDateString() : (string) $value
+            ),
+        );
+    }
+
+    protected function status(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => PiiEncryptionService::decryptAes($value) ?? $value,
+            set: fn ($value) => PiiEncryptionService::encryptAes((string) $value),
+        );
     }
 
     /**

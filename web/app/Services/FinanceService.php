@@ -55,7 +55,8 @@ class FinanceService
     {
         return (float) Payment::query()
             ->where('status', 'terverifikasi')
-            ->whereHas('invoice', fn (Builder $query) => $query->where('period', $month))
+            ->whereHas('invoice', fn (Builder $query) => $query->where('period', PiiEncryptionService::encryptAes($month)))
+            ->get()
             ->sum('amount');
     }
 
@@ -141,7 +142,7 @@ class FinanceService
     {
         return Payment::query()
             ->where('status', 'terverifikasi')
-            ->whereHas('invoice', fn (Builder $query) => $query->where('period', $month))
+            ->whereHas('invoice', fn (Builder $query) => $query->where('period', PiiEncryptionService::encryptAes($month)))
             ->with(['invoice.booking.room:id,room_number', 'invoice.booking.resident.user:id,name', 'verifier:id,name'])
             ->orderByDesc('paid_at')
             ->get()
@@ -190,7 +191,8 @@ class FinanceService
         $paymentMonths = Payment::query()
             ->where('payments.status', 'terverifikasi')
             ->join('invoices', 'invoices.id', '=', 'payments.invoice_id')
-            ->pluck('invoices.period');
+            ->pluck('invoices.period')
+            ->map(fn (string $period) => PiiEncryptionService::decryptAes($period) ?? $period);
 
         $expenseMonths = Expense::query()
             ->pluck('expense_date')

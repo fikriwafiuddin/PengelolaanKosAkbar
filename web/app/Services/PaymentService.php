@@ -80,7 +80,7 @@ class PaymentService
             )
             ->when($filters['month'] ?? null, fn (Builder $query, string $month) => $query->whereHas(
                 'invoice',
-                fn (Builder $invoice) => $invoice->where('period', $month),
+                fn (Builder $invoice) => $invoice->where('period', PiiEncryptionService::encryptAes($month)),
             ))
             ->when($filters['q'] ?? null, fn (Builder $query, string $q) => $query->where(function (Builder $inner) use ($q) {
                 $inner->whereHas('invoice.booking.room', fn (Builder $room) => $room->where('room_number', 'like', "%{$q}%"))
@@ -101,12 +101,13 @@ class PaymentService
             ->where('status', 'terverifikasi')
             ->when($filters['month'] ?? null, fn (Builder $query, string $month) => $query->whereHas(
                 'invoice',
-                fn (Builder $invoice) => $invoice->where('period', $month),
+                fn (Builder $invoice) => $invoice->where('period', PiiEncryptionService::encryptAes($month)),
             ))
             ->when($filters['q'] ?? null, fn (Builder $query, string $q) => $query->where(function (Builder $inner) use ($q) {
                 $inner->whereHas('invoice.booking.room', fn (Builder $room) => $room->where('room_number', 'like', "%{$q}%"))
                     ->orWhereHas('invoice.booking.resident.user', fn (Builder $user) => $user->where('name', 'like', "%{$q}%"));
             }))
+            ->get()
             ->sum('amount');
     }
 
@@ -204,16 +205,17 @@ class PaymentService
     private function nextReceiptNumber(): string
     {
         $year = now()->format('Y');
+        $prefix = "KA-{$year}-";
 
-        // Nomor selalu 4 digit berawalan nol, jadi urutan teks = urutan angka.
-        $lastReceipt = Payment::query()
-            ->where('receipt_no', 'like', "KA-{$year}-%")
-            ->orderByDesc('receipt_no')
-            ->value('receipt_no');
+        $lastNumber = Payment::query()
+            ->whereNotNull('receipt_no')
+            ->get(['id', 'receipt_no'])
+            ->map(fn (Payment $p) => $p->receipt_no)
+            ->filter(fn (?string $r) => $r !== null && str_starts_with($r, $prefix))
+            ->map(fn (string $r) => (int) substr($r, -4))
+            ->max() ?? 0;
 
-        $lastNumber = $lastReceipt ? (int) substr($lastReceipt, -4) : 0;
-
-        return 'KA-'.$year.'-'.str_pad((string) ($lastNumber + 1), 4, '0', STR_PAD_LEFT);
+        return $prefix.str_pad((string) ($lastNumber + 1), 4, '0', STR_PAD_LEFT);
     }
 
     /**

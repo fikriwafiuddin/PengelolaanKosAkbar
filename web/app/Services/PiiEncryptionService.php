@@ -146,6 +146,36 @@ class PiiEncryptionService
     }
 
     /**
+     * Enkripsi teks menggunakan AES-128-CBC + prefix dummy modul dosen
+     * ('0000000000000000:;'), lalu encode Base64.
+     */
+    public static function encryptAes(string $plain): string
+    {
+        if (self::decryptAes($plain) !== null) {
+            return $plain;
+        }
+
+        $payload = '0000000000000000:;' . $plain;
+        $raw = openssl_encrypt(
+            $payload,
+            'aes-128-cbc',
+            self::LEGACY_AES_KEY,
+            OPENSSL_RAW_DATA,
+            self::LEGACY_AES_IV
+        );
+
+        return $raw !== false ? base64_encode($raw) : $plain;
+    }
+
+    /**
+     * Dekripsi teks AES-128-CBC (Base64) dan buang prefix dummy ':;'.
+     */
+    public static function decryptAes(?string $value): ?string
+    {
+        return self::decryptLegacy($value);
+    }
+
+    /**
      * Apakah kunci privat terpasang (fitur enkripsi aktif).
      */
     public static function enabled(): bool

@@ -24,6 +24,7 @@ class SubmitPaymentRequest extends FormRequest
             'amount' => ['required', 'numeric', 'min:1000'],
             'method' => ['required', 'in:transfer,tunai'],
             'proof' => ['required_if:method,transfer', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'encrypted_data' => ['nullable', 'string'],
         ];
     }
 

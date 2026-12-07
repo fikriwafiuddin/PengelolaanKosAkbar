@@ -4,7 +4,7 @@ enum PaymentStatus { pending, terverifikasi, ditolak }
 /// Metode pembayaran sewa.
 enum PaymentMethod { transfer, tunai }
 
-/// Data satu pembayaran ( hasil dari API /invoices/{id}/payments).
+/// Data satu pembayaran (hasil dari API /invoices/{id}/payments).
 class Payment {
   const Payment({
     required this.id,

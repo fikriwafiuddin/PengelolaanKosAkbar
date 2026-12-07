@@ -37,9 +37,10 @@ class ArrearsService
     public function summary(array $filters = []): array
     {
         $base = $this->baseQuery($filters);
+        $items = (clone $base)->get();
 
-        $totalAmount = (float) (clone $base)->sum('amount');
-        $totalInvoices = (int) (clone $base)->count();
+        $totalAmount = (float) $items->sum('amount');
+        $totalInvoices = (int) $items->count();
 
         // Jumlah penghuni unik yang menunggak
         $residentCount = (int) (clone $base)
@@ -48,15 +49,13 @@ class ArrearsService
             ->count('bookings.resident_id');
 
         // Khusus yang sudah lewat jatuh tempo
-        $overdueAmount = (float) Invoice::query()
-            ->where('invoices.status', 'belum_bayar')
-            ->where('invoices.due_date', '<', now())
-            ->sum('invoices.amount');
+        $overdueItems = Invoice::query()
+            ->where('invoices.status', PiiEncryptionService::encryptAes('belum_bayar'))
+            ->get()
+            ->filter(fn (Invoice $inv) => $inv->isOverdue());
 
-        $overdueCount = (int) Invoice::query()
-            ->where('invoices.status', 'belum_bayar')
-            ->where('invoices.due_date', '<', now())
-            ->count();
+        $overdueAmount = (float) $overdueItems->sum('amount');
+        $overdueCount = (int) $overdueItems->count();
 
         return [
             'total_amount' => $totalAmount,
@@ -75,9 +74,8 @@ class ArrearsService
     private function baseQuery(array $filters = []): Builder
     {
         return Invoice::query()
-            ->where('invoices.status', 'belum_bayar')
-            ->when(!empty($filters['overdue_only']), fn (Builder $q) => $q->where('invoices.due_date', '<', now()))
-            ->when(!empty($filters['period']), fn (Builder $q) => $q->where('invoices.period', $filters['period']))
+            ->where('invoices.status', PiiEncryptionService::encryptAes('belum_bayar'))
+            ->when(!empty($filters['period']), fn (Builder $q) => $q->where('invoices.period', PiiEncryptionService::encryptAes($filters['period'])))
             ->when(!empty($filters['q']), function (Builder $query) use ($filters) {
                 $q = $filters['q'];
                 $query->where(function (Builder $inner) use ($q) {

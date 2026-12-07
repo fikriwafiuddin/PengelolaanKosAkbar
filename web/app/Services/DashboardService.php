@@ -33,8 +33,8 @@ class DashboardService
         $financeSummary = $this->finance->summary($currentMonth);
 
         // Ringkasan Tunggakan
-        $overdueQuery = Invoice::query()->where('invoices.status', 'belum_bayar');
-        $totalArrears = (float) (clone $overdueQuery)->sum('invoices.amount');
+        $overdueQuery = Invoice::query()->where('invoices.status', PiiEncryptionService::encryptAes('belum_bayar'));
+        $totalArrears = (float) (clone $overdueQuery)->get()->sum('amount');
         $totalOverdueInvoices = (int) (clone $overdueQuery)->count();
         $residentArrearsCount = (int) (clone $overdueQuery)
             ->join('bookings', 'invoices.booking_id', '=', 'bookings.id')

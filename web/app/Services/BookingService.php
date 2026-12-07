@@ -149,7 +149,7 @@ class BookingService
         }
 
         // Aturan: penghuni wajib melunasi semua tagihan sebelum keluar kost.
-        $adaTunggakan = $booking->invoices()->where('status', '!=', 'lunas')->exists();
+        $adaTunggakan = $booking->invoices()->where('status', '!=', PiiEncryptionService::encryptAes('lunas'))->exists();
         if ($adaTunggakan) {
             throw ValidationException::withMessages([
                 'booking' => 'Lunasi tagihan yang belum dibayar sebelum keluar dari kost.',
