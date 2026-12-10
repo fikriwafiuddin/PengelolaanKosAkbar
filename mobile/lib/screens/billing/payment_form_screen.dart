@@ -10,6 +10,7 @@ import '../../data/models/invoice.dart';
 import '../../data/models/payment.dart';
 import '../../data/services/payment_service.dart';
 import '../../theme/app_theme.dart';
+import 'camerax_proof_screen.dart';
 import 'dart:isolate';
 import 'dart:typed_data';
 import 'package:image/image.dart' as img;
@@ -66,6 +67,16 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
 
     if (picked != null) {
       setState(() => _proofPath = picked.path);
+    }
+  }
+
+  Future<void> _takeProofWithCameraX() async {
+    final path = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const CameraXProofScreen()),
+    );
+
+    if (path != null && mounted) {
+      setState(() => _proofPath = path);
     }
   }
 
@@ -339,12 +350,18 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(
+                            onPressed: _takeProofWithCameraX,
+                            icon: const Icon(Icons.camera_alt_rounded, size: 18),
+                            label: const Text('Kamera'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton.icon(
                             onPressed: _pickProof,
-                            icon: const Icon(Icons.attach_file_rounded, size: 18),
+                            icon: const Icon(Icons.photo_library_rounded, size: 18),
                             label: Text(
-                              _proofPath == null
-                                  ? 'Pilih Gambar Bukti'
-                                  : 'Ganti Gambar',
+                              _proofPath == null ? 'Galeri' : 'Ganti',
                             ),
                           ),
                         ),

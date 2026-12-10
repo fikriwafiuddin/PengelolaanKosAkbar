@@ -10,6 +10,7 @@ import '../../data/services/room_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/room_card.dart';
+import 'osm_map_screen.dart';
 import 'room_detail_screen.dart';
 
 /// Beranda: katalog kamar + pencarian + filter tipe & status
@@ -200,6 +201,21 @@ class _HomeScreenState extends State<HomeScreen> {
                           _fetch(showLoading: false);
                         },
                       ),
+              ),
+            ),
+
+            const SizedBox(height: 10),
+
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const OsmMapScreen()),
+                  );
+                },
+                icon: const Icon(Icons.map_outlined, size: 18),
+                label: const Text('Peta Lokasi Kost Akbar (OpenStreetMap)'),
               ),
             ),
 
