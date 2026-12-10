@@ -18,6 +18,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
 
+// Kuitansi publik untuk WebView aplikasi mobile penghuni
+Route::get('receipt/{payment}', [PaymentController::class, 'publicReceipt'])
+    ->whereNumber('payment')
+    ->name('payments.public-receipt');
+
 Route::middleware(['auth', 'verified', 'admin'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 

@@ -67,4 +67,17 @@ class PaymentController extends Controller
             'printedAt' => now()->locale('id')->translatedFormat('d F Y, H:i'),
         ]);
     }
+
+    /**
+     * GET /receipt/{payment} — halaman HTML kuitansi untuk WebView mobile penghuni.
+     */
+    public function publicReceipt(Payment $payment): \Illuminate\Contracts\View\View
+    {
+        $data = (new PaymentResource($this->payments->find($payment)))->resolve();
+
+        return view('payments.receipt', [
+            'payment' => $data,
+            'printedAt' => now()->locale('id')->translatedFormat('d F Y, H:i'),
+        ]);
+    }
 }

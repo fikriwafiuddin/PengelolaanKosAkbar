@@ -8,6 +8,7 @@ import '../../data/models/payment.dart';
 import '../../data/services/invoice_service.dart';
 import '../../theme/app_theme.dart';
 import 'payment_form_screen.dart';
+import 'receipt_webview_screen.dart';
 
 /// Rincian satu tagihan sewa + riwayat pembayarannya; titik masuk
 /// pengiriman pembayaran (input nominal & unggah bukti).
@@ -360,6 +361,30 @@ class _PaymentTile extends StatelessWidget {
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                         color: AppColors.teal),
+                  ),
+                ],
+                if (payment.status == PaymentStatus.terverifikasi) ...[
+                  const SizedBox(height: 6),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                    ),
+                    onPressed: () {
+                      final url = '${ApiConfig.baseUrl}/receipt/${payment.id}';
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ReceiptWebViewScreen(
+                            url: url,
+                            title: 'Kuitansi ${payment.receiptNo ?? ''}',
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.receipt_long_rounded, size: 15),
+                    label: const Text('Lihat Kuitansi',
+                        style: TextStyle(fontSize: 12)),
                   ),
                 ],
               ],
