@@ -11,8 +11,6 @@ import '../../data/models/payment.dart';
 import '../../data/services/payment_service.dart';
 import '../../theme/app_theme.dart';
 import 'camerax_proof_screen.dart';
-import 'dart:isolate';
-import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 import 'package:flutter/foundation.dart';
 

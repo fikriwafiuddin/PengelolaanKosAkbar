@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AiChatController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BookingController;
 use App\Http\Controllers\Api\V1\ChatController;
@@ -79,5 +80,8 @@ Route::prefix('v1')->group(function () {
         // Registrasi token FCM device (Firebase)
         Route::post('devices', [DeviceTokenController::class, 'store'])->name('api.v1.devices.store');
         Route::delete('devices', [DeviceTokenController::class, 'destroy'])->name('api.v1.devices.destroy');
+
+        // Asisten AI Kost Akbar (Gemini AI)
+        Route::post('ai/chat', [AiChatController::class, 'chat'])->name('api.v1.ai.chat');
     });
 });

@@ -10,6 +10,7 @@ import '../../data/services/room_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/room_card.dart';
+import '../chat/gemini_assistant_screen.dart';
 import 'osm_map_screen.dart';
 import 'room_detail_screen.dart';
 
@@ -168,6 +169,29 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
+                InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const GeminiAssistantScreen(),
+                    ),
+                  ),
+                  child: Tooltip(
+                    message: 'Asisten AI Kost Akbar (Gemini)',
+                    child: Container(
+                      padding: const EdgeInsets.all(9),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.auto_awesome_rounded,
+                        color: AppColors.terracotta,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.all(9),
                   decoration: BoxDecoration(

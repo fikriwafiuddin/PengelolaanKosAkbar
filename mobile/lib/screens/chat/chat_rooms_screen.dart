@@ -6,6 +6,7 @@ import '../../data/models/chat_room.dart';
 import '../../data/services/chat_service.dart';
 import '../../theme/app_theme.dart';
 import 'chat_room_screen.dart';
+import 'gemini_assistant_screen.dart';
 
 /// Tab Chat: daftar grup chat penghuni beserta badge belum dibaca
 /// (Sprint 3 — mengikuti desain UI "Chat").
@@ -62,7 +63,23 @@ class _ChatRoomsScreenState extends State<ChatRoomsScreen> {
     final list = _list;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Chat')),
+      appBar: AppBar(
+        title: const Text('Chat'),
+        actions: [
+          IconButton(
+            tooltip: 'Asisten AI Kost Akbar',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const GeminiAssistantScreen(),
+              ),
+            ),
+            icon: const Icon(
+              Icons.auto_awesome_rounded,
+              color: AppColors.terracotta,
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: RefreshIndicator(
           color: AppColors.terracotta,
@@ -71,59 +88,141 @@ class _ChatRoomsScreenState extends State<ChatRoomsScreen> {
               ? const Center(
                   child: CircularProgressIndicator(color: AppColors.terracotta))
               : _blocked
-                  ? ListView(children: const [
-                      SizedBox(height: 240),
-                      Icon(Icons.lock_outline,
-                          size: 44, color: AppColors.textMuted),
-                      SizedBox(height: 12),
-                      Text(
-                        'Chat hanya untuk penghuni yang sedang menyewa kamar.',
-                        textAlign: TextAlign.center,
-                        style:
-                            TextStyle(color: AppColors.textDark, height: 1.6),
-                      ),
-                      SizedBox(height: 6),
-                      Text(
-                        'Silakan pesan kamar terlebih dahulu melalui menu Beranda.',
-                        textAlign: TextAlign.center,
-                        style:
-                            TextStyle(color: AppColors.textMuted, height: 1.6),
-                      ),
-                    ])
-                  : _error != null
-                  ? ListView(children: [
-                      SizedBox(height: MediaQuery.of(context).size.height / 3),
-                      Text(_error!,
+                  ? ListView(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 8),
+                      children: const [
+                        _GeminiAssistantCard(),
+                        SizedBox(height: 140),
+                        Icon(Icons.lock_outline,
+                            size: 44, color: AppColors.textMuted),
+                        SizedBox(height: 12),
+                        Text(
+                          'Chat grup hanya untuk penghuni yang sedang menyewa kamar.',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: AppColors.textMuted)),
-                      const SizedBox(height: 12),
-                      Center(
-                        child: OutlinedButton(
-                            onPressed: _fetch, child: const Text('Coba Lagi')),
-                      ),
-                    ])
-                  : list == null || list.rooms.isEmpty
-                      ? ListView(children: const [
-                          SizedBox(height: 240),
-                          Icon(Icons.chat_outlined,
-                              size: 44, color: AppColors.textMuted),
-                          SizedBox(height: 12),
-                          Text(
-                            'Belum ada grup chat.\nHubungi pengelola untuk info lebih lanjut.',
+                          style:
+                              TextStyle(color: AppColors.textDark, height: 1.6),
+                        ),
+                        SizedBox(height: 6),
+                        Text(
+                          'Silakan pesan kamar terlebih dahulu melalui menu Beranda, '
+                          'atau gunakan Asisten AI di atas untuk bertanya.',
+                          textAlign: TextAlign.center,
+                          style:
+                              TextStyle(color: AppColors.textMuted, height: 1.6),
+                        ),
+                      ])
+                  : _error != null
+                  ? ListView(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 8),
+                      children: [
+                        const _GeminiAssistantCard(),
+                        SizedBox(height: MediaQuery.of(context).size.height / 4),
+                        Text(_error!,
                             textAlign: TextAlign.center,
-                            style:
-                                TextStyle(color: AppColors.textMuted, height: 1.6),
-                          ),
-                        ])
+                            style: const TextStyle(color: AppColors.textMuted)),
+                        const SizedBox(height: 12),
+                        Center(
+                          child: OutlinedButton(
+                              onPressed: _fetch, child: const Text('Coba Lagi')),
+                        ),
+                      ])
+                  : list == null || list.rooms.isEmpty
+                      ? ListView(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 20, vertical: 8),
+                          children: const [
+                            _GeminiAssistantCard(),
+                            SizedBox(height: 140),
+                            Icon(Icons.chat_outlined,
+                                size: 44, color: AppColors.textMuted),
+                            SizedBox(height: 12),
+                            Text(
+                              'Belum ada grup chat.\nHubungi pengelola untuk info lebih lanjut.',
+                              textAlign: TextAlign.center,
+                              style:
+                                  TextStyle(color: AppColors.textMuted, height: 1.6),
+                            ),
+                          ])
                       : ListView(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 20, vertical: 8),
                           children: [
+                            const _GeminiAssistantCard(),
                             for (final room in list.rooms)
                               _RoomTile(room: room),
                             const SizedBox(height: 20),
                           ],
                         ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GeminiAssistantCard extends StatelessWidget {
+  const _GeminiAssistantCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      color: AppColors.terracotta.withValues(alpha: 0.08),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: AppColors.terracotta.withValues(alpha: 0.25)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const GeminiAssistantScreen(),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: AppColors.terracotta,
+                child: const Icon(
+                  Icons.auto_awesome_rounded,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Asisten AI Kost Akbar',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        color: AppColors.textDark,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Tanya kamar kosong, harga, & tagihan (Gemini AI)',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.terracotta,
+              ),
+            ],
+          ),
         ),
       ),
     );

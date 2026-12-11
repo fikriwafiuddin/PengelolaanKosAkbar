@@ -28,8 +28,6 @@ class PushService {
   /// Kanal notifikasi Android untuk push foreground.
   static const String _channelId = 'push_kost_akbar';
 
-  static FlutterLocalNotificationsPlugin? _localNotifications;
-
   ///true bila activate() sedang berjalan (penjaga retry).
   static bool _activating = false;
 
@@ -124,8 +122,6 @@ class PushService {
           description: 'Pengingat pembayaran, pengumuman, dan pesan chat.',
           importance: Importance.high,
         ));
-
-    _localNotifications = plugin;
 
     // firebase_messaging 17: stream onMessage bersifat statis —
     // diakses lewat kelas, bukan instance.
