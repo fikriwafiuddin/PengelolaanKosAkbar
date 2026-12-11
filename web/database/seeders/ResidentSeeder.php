@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\Resident;
 use App\Models\Room;
 use App\Models\User;
+use App\Services\MediaStorageService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -238,6 +239,9 @@ class ResidentSeeder extends Seeder
                     'paid_at' => now()->subDay(),
                 ],
             );
+
+            // Mode Supabase: pastikan aset demo ikut tersedia di bucket.
+            MediaStorageService::ensureDemoAsset(MediaStorageService::PROOFS, 'bukti/demo-transfer.png');
 
             return $receiptCounter;
         }

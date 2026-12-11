@@ -60,6 +60,41 @@ return [
             'report' => false,
         ],
 
+        // Supabase Storage lewat endpoint S3 (SigV4, path-style). Bucket dibuat
+        // di Dashboard Supabase, tidak pernah dari Laravel. ACL S3 tidak berlaku
+        // di Supabase — publik/privat ditentukan setting bucket; `visibility` di
+        // bawah hanya menandai maksud, jangan panggil setVisibility() di sini.
+        'supabase-rooms' => [
+            'driver' => 's3',
+            'key' => env('SUPABASE_S3_KEY'),
+            'secret' => env('SUPABASE_S3_SECRET'),
+            'region' => env('SUPABASE_S3_REGION'),
+            'bucket' => env('SUPABASE_BUCKET_ROOMS'),
+            'endpoint' => env('SUPABASE_S3_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            // Endpoint S3 Supabase selalu butuh tanda tangan, jadi URL publik
+            // memakai CDN. Sudah termasuk nama bucket:
+            // https://<ref>.supabase.co/storage/v1/object/public/<bucket>
+            'url' => env('SUPABASE_PUBLIC_URL'),
+            'visibility' => 'public',
+            'throw' => true,
+            'report' => false,
+        ],
+
+        'supabase-payments' => [
+            'driver' => 's3',
+            'key' => env('SUPABASE_S3_KEY'),
+            'secret' => env('SUPABASE_S3_SECRET'),
+            'region' => env('SUPABASE_S3_REGION'),
+            'bucket' => env('SUPABASE_BUCKET_PAYMENTS'),
+            'endpoint' => env('SUPABASE_S3_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            // Tanpa 'url': bucket privat, hanya disajikan lewat temporaryUrl().
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => false,
+        ],
+
     ],
 
     /*

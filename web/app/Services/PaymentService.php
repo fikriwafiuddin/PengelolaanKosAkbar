@@ -9,7 +9,6 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -55,7 +54,7 @@ class PaymentService
             'user_id' => $user->id,
             'amount' => $data['amount'],
             'method' => $data['method'],
-            'proof_path' => $proof?->store('payments', 'public'),
+            'proof_path' => $proof ? MediaStorageService::store(MediaStorageService::PROOFS, $proof) : null,
             'status' => 'pending',
             'paid_at' => now(),
         ]);
@@ -219,12 +218,10 @@ class PaymentService
     }
 
     /**
-     * Hapus berkas bukti bayar dari disk public (aman bila kosong).
+     * Hapus berkas bukti bayar dari disk media aktif (aman bila kosong).
      */
     public function deleteProofFile(Payment $payment): void
     {
-        if ($payment->proof_path) {
-            Storage::disk('public')->delete($payment->proof_path);
-        }
+        MediaStorageService::delete(MediaStorageService::PROOFS, $payment->proof_path);
     }
 }

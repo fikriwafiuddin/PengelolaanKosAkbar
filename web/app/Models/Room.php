@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\MediaStorageService;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -46,14 +47,15 @@ class Room extends Model
     }
 
     /**
-     * URL publik foto kamar secara RELATIF (/storage/rooms/xxx.png)
-     * agar klien web & mobile tinggal menggabungkan dengan host
-     * masing-masing; null bila kamar belum berfoto.
+     * URL publik foto kamar: RELATIF (/storage/rooms/xxx.png) di disk lokal
+     * agar klien web & mobile tinggal menggabungkan dengan host masing-masing,
+     * atau absolut (CDN Supabase) saat disk Supabase aktif; null bila kamar
+     * belum berfoto.
      */
     protected function imageUrl(): Attribute
     {
         return Attribute::get(
-            fn () => $this->image_path ? '/storage/'.$this->image_path : null,
+            fn () => MediaStorageService::roomsUrl($this->image_path),
         );
     }
 

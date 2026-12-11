@@ -87,7 +87,7 @@ Data demo mengikuti angka pada desain UI: **29 kamar** (Lantai 1-AC ×9 @Rp 600r
 | GET | `/auth/me` | token | profil + identitas + kamar disewa |
 | PUT | `/auth/profile` | token | ubah profil penghuni (email & NIK tetap) |
 | GET | `/rooms?q=&type=&status=&max_price=&sort=` | publik | katalog + pencarian; `sort=asc\|desc` urut nomor kamar numerik |
-| GET | `/rooms/{id}` | publik | detail kamar (termasuk `image_url` relatif) |
+| GET | `/rooms/{id}` | publik | detail kamar (termasuk `image_url` — relatif di disk lokal, absolut URL CDN Supabase bila aktif) |
 | GET | `/facilities` | publik | daftar fasilitas |
 | GET | `/bookings` | token | riwayat pemesanan kamar milik penghuni |
 | POST | `/bookings` | token | pesan kamar (`room_id`, `start_date`, `duration_months` 1–12) — tagihan bulanan dibuat otomatis, jatuh tempo tiap tanggal 25 |
@@ -170,6 +170,16 @@ Notifikasi & chat dapat di-upgrade memakai Firebase **tanpa memecah apa pun** �
 Arsitektur server: `FcmService` memakai REST API HTTP v1 dengan service account (JWT RS256 via openssl — tanpa paket composer); token device penghuni tersimpan di tabel `device_tokens` (`POST/DELETE /api/v1/devices`).
 
 Panduan setup lengkap (buat project, `google-services.json`, Firestore rules, service account): **[docs/FIREBASE_SETUP.md](docs/FIREBASE_SETUP.md)**.
+
+## Supabase Storage (opsional, fallback otomatis)
+
+Foto kamar & bukti bayar dapat disimpan di **Supabase Storage** tanpa mengubah aplikasi mobile maupun web — klien tetap mengunggah ke API Laravel, server menulis ke bucket lewat endpoint S3-compatibility (`league/flysystem-aws-s3-v3`):
+
+- **Foto kamar** → bucket publik, disajikan lewat URL CDN
+- **Bukti bayar** → bucket privat, disajikan lewat URL bertanda tangan yang kedaluwarsa (default 60 menit, `MEDIA_SIGNED_URL_MINUTES`)
+- **Tanpa konfigurasi** aplikasi tetap memakai disk lokal (`MEDIA_ROOMS_DISK`/`MEDIA_PROOFS_DISK` = `public`) — tidak ada langkah wajib
+
+`php artisan media:migrate-to-supabase` menyalin gambar yang sudah ada ke bucket (hanya menyalin, idempoten); path di database tidak berubah. Panduan setup lengkap: **[docs/SUPABASE_STORAGE.md](docs/SUPABASE_STORAGE.md)**.
 
 ## Pengujian
 

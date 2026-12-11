@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\MediaStorageService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -22,9 +23,9 @@ class PaymentResource extends JsonResource
             'amount_formatted' => 'Rp '.number_format((float) $this->amount, 0, ',', '.'),
             'method' => $this->method,
             'method_label' => $this->methodLabel(),
-            // URL relatif (/storage/payments/xxx.png); klien tinggal
-            // menggabungkan dengan host masing-masing.
-            'proof_url' => $this->proof_path ? '/storage/'.$this->proof_path : null,
+            // URL bukti bayar: relatif (/storage/payments/xxx.png) di disk
+            // lokal, absolut & bertanda tangan (kedaluwarsa) di Supabase.
+            'proof_url' => MediaStorageService::temporaryProofUrl($this->proof_path),
             'receipt_no' => $this->receipt_no,
             'status' => $this->status,
             'status_label' => $this->statusLabel(),

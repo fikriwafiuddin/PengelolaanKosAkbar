@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Facility;
 use App\Models\Room;
+use App\Services\MediaStorageService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -51,6 +52,9 @@ class RoomSeeder extends Seeder
                         'image_path' => "rooms/room-{$number}.png",
                     ],
                 );
+
+                // Mode Supabase: pastikan aset demo ikut tersedia di bucket.
+                MediaStorageService::ensureDemoAsset(MediaStorageService::ROOMS, "rooms/room-{$number}.png");
 
                 $room->facilities()->sync(
                     $facilities->only(self::FACILITIES_BY_TYPE[$type])->values()->all(),

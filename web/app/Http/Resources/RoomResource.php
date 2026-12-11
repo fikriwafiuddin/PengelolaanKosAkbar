@@ -24,8 +24,9 @@ class RoomResource extends JsonResource
             'status' => $this->status,
             'status_label' => $this->statusLabel(),
             'description' => $this->description,
-            // URL relatif (/storage/rooms/xxx.png); klien mobile tinggal
-            // menggabungkan dengan base URL API-nya.
+            // URL foto kamar dari aksesor Room::image_url: relatif
+            // (/storage/rooms/xxx.png) di disk lokal — klien mobile menggabungkan
+            // dengan base URL API-nya; absolut (CDN Supabase) di disk Supabase.
             'image_url' => $this->when($this->image_path, $this->image_url),
             // Koleksi di-resolve ke array polos: object AnonymousResourceCollection
             // yang lolos dari resolve() koleksi LUAR masih Responsable, dan

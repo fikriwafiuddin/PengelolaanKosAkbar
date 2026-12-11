@@ -7,7 +7,6 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Logika bisnis pengelolaan data kamar: katalog, pencarian,
@@ -93,7 +92,7 @@ class RoomService
     public function create(array $data, array $facilityIds = [], ?UploadedFile $image = null): Room
     {
         if ($image) {
-            $data['image_path'] = $image->store('rooms', 'public');
+            $data['image_path'] = MediaStorageService::store(MediaStorageService::ROOMS, $image);
         }
 
         $room = Room::create($data);
@@ -106,6 +105,8 @@ class RoomService
      * Perbarui data kamar, fasilitas, dan fotonya.
      *
      * Foto lama otomatis dihapus saat diganti / saat remove_image aktif.
+     * Foto baru diunggah lebih dulu supaya bila unggah gagal, foto lama
+     * (yang masih dirujuk database) tidak ikut hilang.
      */
     public function update(
         Room $room,
@@ -115,8 +116,9 @@ class RoomService
         bool $removeImage = false,
     ): Room {
         if ($image) {
+            $newPath = MediaStorageService::store(MediaStorageService::ROOMS, $image);
             $this->deleteImageFile($room);
-            $data['image_path'] = $image->store('rooms', 'public');
+            $data['image_path'] = $newPath;
         } elseif ($removeImage) {
             $this->deleteImageFile($room);
             $data['image_path'] = null;
@@ -152,14 +154,12 @@ class RoomService
     }
 
     /**
-     * Hapus berkas foto kamar dari disk public (aman dipanggil walau
+     * Hapus berkas foto kamar dari disk media aktif (aman dipanggil walau
      * kamar belum berfoto).
      */
     private function deleteImageFile(Room $room): void
     {
-        if ($room->image_path) {
-            Storage::disk('public')->delete($room->image_path);
-        }
+        MediaStorageService::delete(MediaStorageService::ROOMS, $room->image_path);
     }
 
     /**
